@@ -5,6 +5,33 @@ from dataclasses import dataclass, asdict
 from datetime import date, datetime
 from typing import Iterable, Mapping, Any
 
+MONTHS_3 = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+
+SPOT_SYMBOL = "NIFTY"
+SPOT_EXCHANGE = "NSE_INDEX"
+
+
+def _openalgo_symbol(symbol: str, expiry: date, strike: float, optiontype: str) -> str:
+    exp_str = f"{expiry.day:02d}{MONTHS_3[expiry.month - 1]}{expiry.year % 100:02d}"
+    strike_s = str(int(strike)) if float(strike).is_integer() else str(strike)
+    return f"{symbol}{exp_str}{strike_s}{optiontype}"
+
+
+def to_openalgo_symbol(contract: Contract) -> str:
+    """Build the OpenAlgo symbol string for an option contract.
+
+    Format: [Base][Expiry][Strike][CE/PE], e.g. "NIFTY03DEC2622500CE".
+    """
+    return _openalgo_symbol(contract.symbol, contract.expiry, contract.strike, contract.optiontype)
+
+
+def to_openalgo_symbol_from_item(item: Mapping[str, Any]) -> str:
+    """Same, from the dict form returned by select_option_window."""
+    return _openalgo_symbol(
+        str(item["symbol"]), date.fromisoformat(str(item["expiry"])),
+        float(item["strike"]), str(item["optiontype"]),
+    )
+
 
 @dataclass(frozen=True)
 class Contract:

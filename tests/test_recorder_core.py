@@ -1,7 +1,12 @@
 from datetime import date
 import unittest
 
-from recorder_core import Contract, load_nifty_option_rows, select_option_window
+from recorder_core import (
+    Contract,
+    load_nifty_option_rows,
+    select_option_window,
+    to_openalgo_symbol,
+)
 
 
 def make_contract(strike: float, optiontype: str, token: str) -> Contract:
@@ -45,3 +50,19 @@ class TestRecorderCore(unittest.TestCase):
         expiry, contracts = load_nifty_option_rows(rows, date(2026, 12, 1))
         assert expiry == date(2026, 12, 3)
         assert {x.token for x in contracts} == {"1", "2"}
+
+    def test_to_openalgo_symbol_format(self):
+        ce = make_contract(22500.0, "CE", "1")
+        assert to_openalgo_symbol(ce) == "NIFTY03DEC2622500CE"
+        pe = Contract(
+            exchange="NFO", token="2", lotsize="75", symbol="NIFTY",
+            tradingsymbol="NIFTY 26 DEC 22500 PE", instrument="OPTIDX",
+            expiry=date(2026, 12, 3), strike=22500.0, optiontype="PE",
+        )
+        assert to_openalgo_symbol(pe) == "NIFTY03DEC2622500PE"
+        decimal_strike = Contract(
+            exchange="NFO", token="3", lotsize="75", symbol="NIFTY",
+            tradingsymbol="NIFTY 26 DEC 292.5 CE", instrument="OPTIDX",
+            expiry=date(2026, 12, 3), strike=292.5, optiontype="CE",
+        )
+        assert to_openalgo_symbol(decimal_strike) == "NIFTY03DEC26292.5CE"
